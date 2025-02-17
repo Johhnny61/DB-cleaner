@@ -21,12 +21,36 @@ async function authorize() {
   }
 }
 
+async function setupDriver() {
+  const options = new chrome.Options();
+  options.addArguments('--window-size=800,800'); // Размер окна браузера
+  options.addArguments('--disable-blink-features=AutomationControlled'); // Обход детекторов бота
+  const driver = await new Builder().forBrowser('chrome').setChromeOptions(options).build();
+  return driver;
+}
+
+async function acceptCookies(driver) {
+  try {
+    const cookiesButton = await driver.wait(
+      until.elementLocated(By.css('.cookies__btn')),
+      3000 // Тайм-аут 3 секунды
+    );
+    await cookiesButton.click();
+    console.log('Cookies приняты.');
+    await driver.sleep(1000);
+  } catch (e) {
+    console.log('Cookies уже приняты или кнопка отсутствует.');
+  }
+}
+
 async function checkProductAvailability(driver, url) {
   try {
     await driver.get(url);
+    await acceptCookies(driver);
 
-    // Открываем категории
     let categories = [];
+
+    // Проверяем количество товаров
     try {
       const totalItemsElement = await driver.wait(
         until.elementLocated(By.css('span[data-link*="pagerModel.totalItems"]')),
@@ -44,39 +68,34 @@ async function checkProductAvailability(driver, url) {
       return { unavailable: true, categories: [] };
     }
 
+    // Открываем категории
     try {
       const categoryButton = await driver.wait(
         until.elementLocated(By.css('.dropdown-filter__btn.dropdown-filter__btn--xsubject')),
-        1000
+        500
       );
       await categoryButton.click();
-      await driver.sleep(1000);
+      await driver.sleep(500);
 
       const categoryElements = await driver.findElements(By.css('.checkbox-with-text__text'));
       categories = await Promise.all(categoryElements.map(async (el) => await el.getText()));
       console.log(`Категории: ${categories.join(', ')}`);
-
-      return { unavailable: false, categories };
     } catch (e) {
       console.log('Не удалось получить категории:', e.toString());
-      return { unavailable: true, categories: [] };
     }
-  } catch (err) {
-    console.error('Ошибка при загрузке страницы:', err);
+
+    return { unavailable: false, categories };
+  } catch (error) {
+    console.error('Ошибка при обработке страницы:', error);
     return { unavailable: true, categories: [] };
   }
 }
 
 async function checkAndDeleteProducts() {
   const startTime = Date.now();
-  let driver;
+  let driver = null;
 
   try {
-    console.log('Запускаем браузер...');
-    const options = new chrome.Options();
-    options.addArguments('--window-size=800,1000');
-    driver = await new Builder().forBrowser('chrome').setChromeOptions(options).build();
-
     console.log('Получаем данные из Google Sheets...');
     const client = await authorize();
     const sheets = google.sheets({ version: 'v4', auth: client });
@@ -88,6 +107,7 @@ async function checkAndDeleteProducts() {
     const data = res.data.values || [];
 
     console.log(`Обработаем ${data.length} строк...`);
+    driver = await setupDriver();
 
     for (let i = 0; i < data.length; i++) {
       const rowIndex = startRow + i;
