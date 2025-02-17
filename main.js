@@ -21,17 +21,12 @@ async function authorize() {
   }
 }
 
-async function checkProductAvailability(url) {
-  let driver;
+async function checkProductAvailability(driver, url) {
   try {
-    const options = new chrome.Options();
-    options.addArguments('--window-size=800,1000');
-    driver = await new Builder().forBrowser('chrome').setChromeOptions(options).build();
-
     await driver.get(url);
 
     // Открываем категории
-    var categories = [];
+    let categories = [];
     try {
       const totalItemsElement = await driver.wait(
         until.elementLocated(By.css('span[data-link*="pagerModel.totalItems"]')),
@@ -41,7 +36,7 @@ async function checkProductAvailability(url) {
       const totalItemsText = await totalItemsElement.getText();
       const totalItems = parseInt(totalItemsText.replace(/\D/g, ''), 10) || 0;
       console.log(`Количество товаров на странице: ${totalItems}`);
-      if(totalItems <= 5){
+      if (totalItems <= 5) {
         return { unavailable: true, categories };
       }
     } catch (e) {
@@ -52,7 +47,7 @@ async function checkProductAvailability(url) {
     try {
       const categoryButton = await driver.wait(
         until.elementLocated(By.css('.dropdown-filter__btn.dropdown-filter__btn--xsubject')),
-        1
+        1000
       );
       await categoryButton.click();
       await driver.sleep(1000);
@@ -61,24 +56,27 @@ async function checkProductAvailability(url) {
       categories = await Promise.all(categoryElements.map(async (el) => await el.getText()));
       console.log(`Категории: ${categories.join(', ')}`);
 
-      return { unavailable: false, categories}
+      return { unavailable: false, categories };
     } catch (e) {
       console.log('Не удалось получить категории:', e.toString());
       return { unavailable: true, categories: [] };
     }
-
-
-  } finally {
-    if (driver) {
-      await driver.quit();
-    }
+  } catch (err) {
+    console.error('Ошибка при загрузке страницы:', err);
+    return { unavailable: true, categories: [] };
   }
 }
 
 async function checkAndDeleteProducts() {
   const startTime = Date.now();
+  let driver;
 
   try {
+    console.log('Запускаем браузер...');
+    const options = new chrome.Options();
+    options.addArguments('--window-size=800,600');
+    driver = await new Builder().forBrowser('chrome').setChromeOptions(options).build();
+
     console.log('Получаем данные из Google Sheets...');
     const client = await authorize();
     const sheets = google.sheets({ version: 'v4', auth: client });
@@ -100,7 +98,7 @@ async function checkAndDeleteProducts() {
       }
 
       console.log(`Проверяем строку #${rowIndex}: ${url}`);
-      const { unavailable, categories } = await checkProductAvailability(url);
+      const { unavailable, categories } = await checkProductAvailability(driver, url);
 
       if (categories.length > 0) {
         console.log(`Записываем категории в строку #${rowIndex}`);
@@ -111,7 +109,7 @@ async function checkAndDeleteProducts() {
           resource: { values: [[categories.join(', ')]] },
         });
       }
-      console.log("TEST: ", unavailable)
+
       if (unavailable) {
         console.log(`Строка #${rowIndex}: Товар отсутствует, переносим в Deleted...`);
 
@@ -134,6 +132,9 @@ async function checkAndDeleteProducts() {
   } catch (error) {
     console.error('Ошибка при выполнении:', error);
   } finally {
+    if (driver) {
+      await driver.quit();
+    }
     const elapsedTime = ((Date.now() - startTime) / 1000).toFixed(2);
     console.log(`Скрипт отработал за ${elapsedTime} сек.`);
   }
