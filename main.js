@@ -25,6 +25,7 @@ async function setupDriver() {
   const options = new chrome.Options();
   options.addArguments('--window-size=800,800'); // Размер окна браузера
   options.addArguments('--disable-blink-features=AutomationControlled'); // Обход детекторов бота
+  // options.addArguments('--blink-settings=imagesEnabled=false'); // Вимкнути завантаження зображень
   const driver = await new Builder().forBrowser('chrome').setChromeOptions(options).build();
   return driver;
 }
@@ -33,13 +34,13 @@ async function acceptCookies(driver) {
   try {
     const cookiesButton = await driver.wait(
       until.elementLocated(By.css('.cookies__btn')),
-      3000 // Тайм-аут 3 секунды
+      1000 // Тайм-аут 3 секунды
     );
     await cookiesButton.click();
     console.log('Cookies приняты.');
     await driver.sleep(1000);
   } catch (e) {
-    console.log('Cookies уже приняты или кнопка отсутствует.');
+    // console.log('Cookies уже приняты или кнопка отсутствует.');
   }
 }
 
@@ -72,10 +73,12 @@ async function checkProductAvailability(driver, url) {
     try {
       const categoryButton = await driver.wait(
         until.elementLocated(By.css('.dropdown-filter__btn.dropdown-filter__btn--xsubject')),
-        500
+        1000
       );
+      await driver.executeScript("arguments[0].scrollIntoView({block: 'center'});", categoryButton);
+      // await driver.sleep(500); // Небольшая задержка перед кликом
       await categoryButton.click();
-      await driver.sleep(500);
+      await driver.sleep(250);
 
       const categoryElements = await driver.findElements(By.css('.checkbox-with-text__text'));
       categories = await Promise.all(categoryElements.map(async (el) => await el.getText()));
