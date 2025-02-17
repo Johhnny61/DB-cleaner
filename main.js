@@ -74,7 +74,7 @@ async function checkAndDeleteProducts() {
   try {
     console.log('Запускаем браузер...');
     const options = new chrome.Options();
-    options.addArguments('--window-size=800,600');
+    options.addArguments('--window-size=800,1000');
     driver = await new Builder().forBrowser('chrome').setChromeOptions(options).build();
 
     console.log('Получаем данные из Google Sheets...');
