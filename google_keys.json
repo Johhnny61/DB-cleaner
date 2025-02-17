@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "texpo-bot",
+  "private_key_id": "d9a2a132a4b75968fa88bc80fde05d4b5ff24837",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQCXzUF41j7Gd5dk\nzA6KzVsCBxcGKcWpm2jSgr0IFWSAfvxSCsdRJB27r/hoUpptGfxnnTPU9DK30Kg5\n+jFKPKV6dUTNFwwB8fxAbsJBjtU1McoDwV35ys+8zTI88SfJMZDe8C8FeekB4SL7\nLcDGITWLB4zjTph6LqnzQt/L7Zfk6lARP9CKSfFIPB3j7tp0GuHtz1ZrOyEHEaPe\nzUASZjZeDU+XThdrngufvoeCUGMpwub/eI9Mit0ZL0uN97YFFnJqGi+fdhWgjaD+\n75jAdwRhLuXKfVcMsVRYZ6BBI2co21rbUgmIk6xTHKvzqkPlpaZoLxIjt9VpDX+9\n7dMZnYBNAgMBAAECggEAIchrLrI3bEHHLoZ/IgLLoyriw9teAv30GQ1BdmAUashX\n7QY7D2LDPzbNSKJBfdBPrNt+YoEqHGBSX/y/JW9TwGoCssXTRUeOROShVKet6VW4\nSJerC2FIVBMyf/+HRC5EuGipfkWARovNFis7gJx5ZwR6JUgjhOWHqvySA7dPm4D2\nEXjyFwIS6adqayq7Tcsc990SWljU75ZlpZCQuXOnMraHSpp/34oInAP5taJnt3AL\nT4Kskdzg1CDUEtC3xk0BjkRvxn6PCSEbFTa3qtzQ3mH7QQrfMDJaQRFak8qdR93W\nOV1Zv4UFG56OiZ+XPS8soHItXwEYiTXt0Cy0RwyR4QKBgQDPBCK9BGk54l0tjbfW\nRdIJriScIiluDmOUGkn+48K2jr6oeTRgXP4M7Eg9DOJn1ssBuyvyPPYlVawMTZHX\nQZjKqfY6ZqQ5B+L+25G/QGPERpacgH7c5is066yEmMqPO4LmchQ95voN9YXfTI1l\nwsOZZ7YbFFSiF0oGWx9VRi6RlQKBgQC7uIvkOGqtv7uWVgTp8s9jGu3lfeX0MDWh\nnDV+MZAyqT27edUTyP8pKLxzv57/xIAtB0CxsWM1UKgV9RE0hhRKnQS7TPbDzOrM\n/sYKwmWTR9jnEOlti/dzLUTLWnbWy5ukrSQdTeW223raexbigr8OC0nFLGAsB6HT\ndmLIZG912QKBgHwXmY8+dqk5FOu6mOl7vvUIi2+AVt9fBrf/rj15X/24wXcR+KCO\n/cbXWFIoSAtAyT4HacdyXYZxvYk+cl7bNnC9wxis8GIzZRGqospHGcbNHXlA2Usn\nOd0mLKrrP/juDoB+/70/mMMHWzFInTXTsxZhAdtnq3fiiAAZXUXrpPylAoGAJnch\nSyl4SpQQJzUHGr0jW8Zn2u+aUBgU1UHCAFK9nnPpb2H+lGhKSK/NNdadCQHF1fQ3\ngHG9x234k089MEsNG2DjWFHj+qkhr9HA2PGOiMhfHLHtcwIMOXCcOSMXWNot0Wed\nD9gnavm8ScqRHOb3qTQM8LcwGbWSplcK1M8nu7kCgYBBHy0VS9b+C1Ze9EGAFxah\nxmBvNpurMwhvtUWkGSnkjHzdl3lc4+E21NoCWqR/CFSPMAy07hAWXTpTym7sQRKc\nEJgBqG7xN/9p5R45iFN+0EB8t8eaMGRzCMFhNR5Io12Wh8Epn6+Iy/5IoU30PDcY\nt+WbdenOr1cgOc7Qk/DH3A==\n-----END PRIVATE KEY-----\n",
+  "client_email": "texpo-bot@texpo-bot.iam.gserviceaccount.com",
+  "client_id": "115327438640864186657",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/texpo-bot%40texpo-bot.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
