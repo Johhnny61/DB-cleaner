@@ -1,142 +1,92 @@
-const { Builder, By, until } = require('selenium-webdriver');
-const chrome = require('selenium-webdriver/chrome');
-const { google } = require('googleapis');
+import { Builder, By, until } from 'selenium-webdriver';
+import chrome from 'selenium-webdriver/chrome.js';
+import pg from 'pg';
 
-// Путь к файлу с ключами Google API
-const keys = require('./google_keys.json');
+const db = new pg.Client({
+    user: "postgres",
+    host: "turntable.proxy.rlwy.net",
+    database: "railway",
+    password: "nRnWzcxfoSvnOHcZjXymVTSslFieWlFC",
+    port: 31377,
+    });
+await db.connect();
 
-// Инициализация аутентификации
-const SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
-const auth = new google.auth.GoogleAuth({
-  credentials: keys,
-  scopes: SCOPES,
-});
-
-// Авторизация в Google API
-async function authorize() {
-  try {
-    const client = await auth.getClient();
-    console.log('Google API authentication successful.');
-    return client;
-  } catch (error) {
-    console.error('Error during Google API authentication:', error);
-  }
+async function setupDriver() {
+  const options = new chrome.Options();
+  options.addArguments('--disable-blink-features=AutomationControlled');
+  options.addArguments('--window-size=800,800')
+  return new Builder().forBrowser('chrome').setChromeOptions(options).build();
 }
 
-// Функция для проверки наличия товара с использованием Selenium
-async function checkProductAvailability(url) {
-  let driver;
-
+async function checkProductAvailability(driver, url) {
   try {
-    // Запускаем браузер Chrome через Selenium 
-    const options = new chrome.Options();
-    
-    driver = await new Builder()
-      .forBrowser('chrome')
-      .setChromeOptions(options)
-      .build();
-
-    // Переходим на нужный URL
     await driver.get(url);
+    let totalItems = 0;
 
     // Проверяем количество товаров
     try {
       const totalItemsElement = await driver.wait(
-          until.elementLocated(By.css('span[data-link*="pagerModel.totalItems"]')),
-          60000 // Ждём до 60 секунд
+        until.elementLocated(By.css('span[data-link*="pagerModel.totalItems"]')),
+        60000
       );
-
-      console.log('Ждём 1 секунду для стабилизации страницы...');
       await driver.sleep(1000);
+      totalItems = parseInt(await totalItemsElement.getText().replace(/\D/g, ''), 10) || 0;
+    } catch {}
 
-      const totalItemsText = await totalItemsElement.getText();
-      const totalItems = parseInt(totalItemsText.replace(/\D/g, ''), 10) || 0;
+    if (totalItems < 5) return { unavailable: true, categories: [] };
+    
+    let categories = [];
 
-      console.log(`Количество товаров на странице: ${totalItems}`);
-
-      return totalItems === 0; // true - товаров нет, false - товары есть
+    // Открываем категории
+    try {
+      const categoryButton = await driver.wait(
+        until.elementLocated(By.css('.dropdown-filter__btn.dropdown-filter__btn--xsubject')),
+        1000
+      );
+      await driver.executeScript("arguments[0].scrollIntoView({block: 'center'});", categoryButton);
+      await categoryButton.click();
+            console.log(`Категории: ${categories.join(', ')}`);
+      await driver.sleep(250);
+      
+      const categoryElements = await driver.findElements(By.css('.checkbox-with-text__text'));
+      categories = await Promise.all(categoryElements.map(async el => await el.getText()));
+      console.log(`Категории: ${categories.join(', ')}`);
     } catch (e) {
-      console.log('Ошибка при получении количества товаров:', e.toString());
-      return false; // Если ошибка, считаем, что товары есть
-    }
-  } finally {
-    if (driver) {
-      await driver.quit();
-    }
+        console.log('Не удалось получить категории:', e.toString());
+      }
+    
+    return { unavailable: false, categories };
+  } catch (error) {
+    console.error('Ошибка при обработке страницы:', error);
+    return { unavailable: true, categories: [] };
   }
 }
 
-// Основная функция для обработки данных из Google Sheets
-async function checkAndDeleteProducts() {
-  const startTime = Date.now(); // Запоминаем время начала
-
+async function processDatabase() {
+  const driver = await setupDriver();
   try {
-    console.log('Получаем данные из Google Sheets...');
+    const sellers = await db.query('SELECT * FROM test');
+    for (const seller of sellers.rows) {
+      const { wb_id, wb_link } = seller;
+      if (!wb_link) continue;
+      console.log(`Проверяем: ${wb_link}`);
+      const { unavailable, categories } = await checkProductAvailability(driver, wb_link);
 
-    const client = await authorize();
-    const sheets = google.sheets({ version: 'v4', auth: client });
-
-    const spreadsheetId = '1Sss7aGVpjUpU4GZm01r1vcYKdfoiFexp0W_Q4hALyA0';
-    const range = 'DB!A2:P';
-
-    // Получаем все данные
-    const res = await sheets.spreadsheets.values.get({ spreadsheetId, range });
-    const data = res.data.values || [];
-
-    console.log('Всего строк в DB:', data.length);
-
-    const rowsToDelete = [];
-
-    for (let i = 0; i < data.length; i++) {
-      const rowIndex = i + 2; // Учитываем заголовок
-      const url = data[i][1];
-
-      console.log(`Обрабатываем строку #${rowIndex}: ${url}`);
-
-      if (url) {
-        const productUnavailable = await checkProductAvailability(url);
-
-        if (productUnavailable) {
-          console.log(`Строка #${rowIndex}: Товар отсутствует, переносим в Deleted...`);
-
-          // Копируем строку в "Deleted"
-          await sheets.spreadsheets.values.append({
-            spreadsheetId,
-            range: 'Deleted!A:P', // Указываем только столбцы, без конкретных строк
-            valueInputOption: 'RAW',
-            resource: { values: [data[i]] },
-          });
-
-          rowsToDelete.push(rowIndex);
-        } else {
-          console.log(`Строка #${rowIndex}: Товар найден, оставляем.`);
-        }
-      } else {
-        console.log(`Строка #${rowIndex}: Пропущена (нет URL).`);
+      if (unavailable) {
+        // await db.query('INSERT INTO deleted_data SELECT * FROM test WHERE wb_id = $1', [wb_id]);
+        // await db.query('DELETE FROM test WHERE wb_id = $1', [wb_id]);
+        console.log(`Удалено из test и добавлено в deleted_data: ${wb_id}`);
+      } else if (categories.length > 0) {
+        await db.query('UPDATE test SET categories = $1 WHERE wb_id = $2', [categories.join(', '), wb_id]);
+        console.log(`Обновлены категории для: ${wb_id}`);
       }
     }
-
-    console.log('Всего строк на удаление:', rowsToDelete.length);
-
-    // Удаляем строки (очищаем содержимое)
-    for (const rowIndex of rowsToDelete.reverse()) {
-      console.log(`Очищаем строку #${rowIndex}...`);
-
-      await sheets.spreadsheets.values.clear({
-        spreadsheetId,
-        range: `DB!A${rowIndex}:P${rowIndex}`,
-      });
-    }
-
-    console.log('Обработка завершена!');
   } catch (error) {
-    console.error('Ошибка при выполнении основного процесса:', error);
+    console.error('Ошибка:', error);
   } finally {
-    const endTime = Date.now();
-    const elapsedTime = ((endTime - startTime) / 1000).toFixed(2); // Перевод в секунды
-    console.log(`Время выполнения скрипта: ${elapsedTime} сек.`);
+    await driver.quit();
+    await db.end();
   }
 }
 
-// Запускаем основной процесс
-checkAndDeleteProducts().catch(console.error);
+processDatabase().catch(console.error);

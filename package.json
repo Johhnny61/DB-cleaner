@@ -2,6 +2,7 @@
   "name": "cleandb",
   "version": "1.0.0",
   "main": "index.js",
+  "type": "module",  
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "postinstall": "apt-get update && apt-get install -y wget unzip && wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && dpkg -i google-chrome-stable_current_amd64.deb || apt-get -fy install"

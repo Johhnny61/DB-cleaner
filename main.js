@@ -108,7 +108,7 @@ async function checkAndDeleteProducts() {
 
     const res = await sheets.spreadsheets.values.get({ spreadsheetId, range });
     const data = res.data.values || [];
-
+    console.log(data)
     console.log(`Обработаем ${data.length} строк...`);
     driver = await setupDriver();
 
