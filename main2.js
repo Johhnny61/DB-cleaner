@@ -1,6 +1,27 @@
 import { Builder, By, until } from 'selenium-webdriver';
 import chrome from 'selenium-webdriver/chrome.js';
-import pg from 'pg';
+
+import Sellers from './dbController.js'; // Імпорт класа з методами
+
+////////////////////////
+//Використання функцій//
+////////////////////////
+
+ // Функція повертає користувача якого треба перевірити, тут нічо не треба передавати, метод сам знає що йому треба робити і якого продавця повернути
+const { seller_id, wb_link } = await Sellers.getNullStatusSeller() // При використанні додати перевірку if(!seller_id && !wb_link) return
+// Цю функцію треба використати там де отримується строка з Google Sheets
+
+
+
+// Функція повертає true або false в залежності від того чи вдалось обновити дані чи ні
+const updateResult = await Sellers.updateSellerData(
+    seller_id /* id продавця повертає попередня функція */, 
+    status /* truen або false : активний або ні */, 
+    category /* тип string */
+  ); // В залежності від статусу показати правильне повідомлення
+// Цю функцію треба використати там де видаляється повідомлення з Google Sheets
+
+
 
 const db = new pg.Client({
     user: "postgres",
