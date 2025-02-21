@@ -17,6 +17,7 @@ await db.connect();
 async function setupDriver() {
   const options = new chrome.Options();
   options.addArguments('--disable-blink-features=AutomationControlled');
+  options.addArguments('--blink-settings=imagesEnabled=false');
   options.addArguments('--window-size=800,800');
   return new Builder().forBrowser('chrome').setChromeOptions(options).build();
 }
