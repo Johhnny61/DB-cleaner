@@ -6,11 +6,11 @@ const seller_table = process.env.TABLE_NAME; // Table to make SQL query
 
 // Create new client
 const db = new pg.Client({
-	user: PGUSER,
-	host: PGHOST,
-	database: PGDATABASE,
-	password: PGPASSWORD,
-	port: PGPORT,
+	user: process.env.PGUSER,
+	host: process.env.PGHOST,
+	database: process.env.PGDATABASE,
+	password: process.env.PGPASSWORD,
+	port: process.env.PGPORT,
 });
 
 // Connect to db
@@ -33,22 +33,31 @@ class Sellers {
 	// Getting first element where is_acitve is null
 	static async getNullStatusSeller() {
 		try {
+			// Вибираємо один запис, який ще не використаний
 			const result = await db.query(`
 				SELECT id AS seller_id, wb_link FROM ${seller_table}
-				WHERE is_active IS NULL
-				LIMIT 1
+				WHERE is_active IS NULL AND used = FALSE
+				LIMIT 1;
 			`);
 	
-			return {
-				seller_id: result.rows[0].seller_id || null,
-				wb_link: result.rows[0].wb_link || null
-			}; // Return null if there is no records
+			// Перевіряємо, чи є записи
+			if (result.rows.length === 0) {
+				return { seller_id: null, wb_link: null };
+			}
+	
+			const { seller_id, wb_link } = result.rows[0];
+	
+			// Оновлюємо конкретний запис
+			await db.query(`
+				UPDATE ${seller_table}
+				SET used = TRUE
+				WHERE id = $1;
+			`, [seller_id]);
+	
+			return { seller_id, wb_link };
 		} catch (error) {
-			console.log('Error while getting seller by id: ', error);
-			return {
-				seller_id: null,
-				wb_link: null
-			}; 
+			console.log('Error while getting seller by id:', error);
+			return { seller_id: null, wb_link: null };
 		}
 	}
 
@@ -57,8 +66,8 @@ class Sellers {
 		try {
 			const result = await db.query(`
 				UPDATE ${seller_table}
-				SET is_active = $1
-					category = $2
+				SET is_active = $1,
+					categories = $2
 				WHERE id = $3
 			`, [status, category, seller_id]);
 
