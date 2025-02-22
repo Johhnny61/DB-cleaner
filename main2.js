@@ -49,7 +49,7 @@ async function checkProductAvailability(driver, url) {
         until.elementLocated(By.css('span[data-link*="pagerModel.totalItems"]')),
         60000
       );
-      await driver.sleep(500);
+      await driver.sleep(1000);
       const totalItemsText = await totalItemsElement.getText();
       const totalItems = parseInt(totalItemsText.replace(/\D/g, ''), 10) || 0;
       console.log(`Количество товаров на странице: ${totalItems}`);
@@ -65,7 +65,7 @@ async function checkProductAvailability(driver, url) {
     try {
       const categoryButton = await driver.wait(
         until.elementLocated(By.css('.dropdown-filter__btn.dropdown-filter__btn--xsubject')),
-        500
+        1000
       );
       await driver.executeScript("arguments[0].scrollIntoView({block: 'center'});", categoryButton);
     //   await driver.sleep(500); // Небольшая задержка перед кликом
